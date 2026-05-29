@@ -1,0 +1,90 @@
+alk‑through of the Walk‑My‑Pet application
+1️⃣ High‑level purpose
+A mobile app (built with Expo React Native) that lets pet owners request on‑demand services for their pets – taxi / transport, walking, and sitting.
+Users can:
+
+Log in / verify (OTP flow).
+Select a service (taxi, walking, sitting) from the service catalogue.
+Choose one of their registered pets (or add a new pet).
+Provide details (destination, pickup/drop‑off type, schedule, etc.).
+See a real‑time price calculation based on the chosen transport type.
+Submit a booking – the request is posted to the backend and a confirmation UI is shown.
+2️⃣ Front‑end structure (my‑app/)
+Folder / File	Role
+src/components/	Re‑usable UI panels for each service.
+PetTaxiForm.tsx, PetWalkingForm.tsx, PetSittingForm.tsx – each renders a full form, fetches the user’s pets, lets the user pick a pet, enter service‑specific data, computes pricing, and posts the booking.
+src/components/userLocation.tsx	Small component that obtains the user’s current GPS location (used by some forms).
+src/app/	Page‑level routes handled by expo‑router (file‑system routing).
+Key pages:
+• login.tsx – sign‑in screen
+• otp.tsx – OTP entry
+• index.tsx – home/dashboard
+• service(s).tsx – list of available services
+• addpet.tsx – UI for creating a new pet record
+• profile.tsx – user profile view
+• admin/ – admin‑only screens (e.g., manage bookings).
+src/config/api.ts	Axios instance pre‑configured with the backend base URL; all components use api.get/post to talk to the server.
+src/context/, src/hooks/, src/theme/, src/constants/	Context providers, custom hooks, theme tokens (colors, spacing), and constant definitions shared across the app.
+global.css	Global CSS reset / style overrides for the web build (Expo can target web too).
+app.json, package.json	Expo / React‑Native project configuration, dependencies, scripts (npm run start, etc.).
+Key UI patterns
+
+State‑driven: useState for form values, useEffect to fetch pets on mount.
+Dynamic pricing: Each form pulls the service’s pricing object and recomputes price whenever the transport type changes.
+Loading & feedback: ActivityIndicator while data is loading, Alert dialogs for validation errors and success messages.
+Navigation: useRouter from expo-router to push to other screens (/addpet, /booking, etc.).
+3️⃣ Backend structure (backend/)
+File / Folder	Role
+server.js (running with node server.js)	Express/Node server exposing REST endpoints:
+• GET /pets – returns the list of pets for the authenticated user.
+• POST /bookings – receives a booking payload (serviceId, petId, bookingData) and stores it.
+• Additional routes for login, OTP verification, user/profile management.
+package.json, node_modules/	Node dependencies (e.g., express, mongoose/sequelize for DB, cors, dotenv).
+Database (not shown but implied)	Stores users, pets, services, and bookings. The front‑end fetches data via the API defined above.
+The server runs concurrently with the Expo dev client (npx expo start -c) – the mobile UI talks to http://localhost:<port>/api/... (configured in src/config/api.ts).
+
+4️⃣ Typical user flow
+Launch app → Login
+
+User enters email/phone → receives OTP → verifies → JWT stored in app.
+Home screen (index.tsx) shows service categories (Taxi, Walking, Sitting).
+
+Select “Pet Taxi” → router navigates to /service/taxi which renders PetTaxiForm.
+
+Form actions
+
+Mount → useEffect calls fetchPets() → GET /pets.
+Pet list displayed; user picks one.
+Destination input (default value pre‑filled).
+Transport type buttons (Pickup / Drop / Both) toggle transportType.
+Price updates instantly (price = rates[transportType]).
+Submit → handleBookingSubmit() validates fields, shows a loading spinner, POSTs to /bookings.
+
+Success → Alert with “Booking Request Sent” and a button that navigates to the Bookings screen (/booking).
+
+Admin users can view all bookings, manage services, etc., via the admin/ pages.
+
+5️⃣ Design & UX highlights
+Clean, card‑based UI with soft shadows, rounded corners, and a pastel‑dark palette (#F8FAFC, #EA580C, #0F172A).
+Responsive layout: Flexbox rows/columns, gap utilities, and scroll containers for different screen sizes.
+Micro‑interactions: Button press highlights, loading spinners, real‑time price updates.
+Accessibility: Clear contrast colors, readable font sizes, and touch‑target sizes ≥ 44 dp.
+6️⃣ How the app “works” under the hood
+Expo Metro bundler compiles the JSX/TSX into native JavaScript bundles.
+React Native runtime renders UI components on iOS/Android (or web).
+State management is local (useState) plus shared context (auth, theme).
+API layer (src/config/api.ts) injects the auth token in request headers; all network calls are promise‑based axios.
+Backend validates the JWT, processes booking logic, stores data, and returns a JSON { success: true, ... } response.
+Frontend reads response.data.success and displays appropriate feedback.
+7️⃣ Quick “what’s where” cheat‑sheet
+Forms → src/components/*Form.tsx
+Pages / routing → src/app/*.tsx (file‑system routes)
+API client → src/config/api.ts
+Styling → src/theme/ + inline StyleSheet.create in each component
+Backend → backend/server.js (Express)
+8️⃣ Next steps you might consider
+Add unit/integration tests for the form components (Jest + React Native Testing Library).
+Implement push notifications for booking status updates.
+Extend admin panel with analytics (total bookings, revenue).
+Improve error handling (centralized error toast, retry logic).
+Hope this gives you a clear picture of the app’s structure and how it functions. Let me know if you’d like a deeper dive into any specific part (e.g., the backend routes, state management, or design details).
